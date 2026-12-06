@@ -411,18 +411,20 @@ class Formatter:
 
         old = [a for t in undo for a in t.formatting]
 
-        # Take into account previous look-ahead actions.
-
         # Undoing a multi-stroke translation can restore the prefix and its
         # following word together in this batch. Resolve those lookaheads too.
         text = ""
+        rewrites_previous = False
         for a in reversed(new):
-            if isinstance(a, _LookAheadAction):
+            # A retro action needs the text the conditional originally chose.
+            if isinstance(a, _LookAheadAction) and not rewrites_previous:
                 a.update(text)
             if a.text:
                 text = a.text
+                rewrites_previous = bool(a.prev_replace)
 
-        if prev:
+        # Take into account previous look-ahead actions.
+        if prev and not rewrites_previous:
             tail = []
             for a in RetroFormatter(prev).iter_last_actions():
                 if isinstance(a, _LookAheadAction):
