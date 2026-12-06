@@ -1798,6 +1798,50 @@ class TestsBlackbox:
         *  ' A apple'
         """
 
+    def test_retro_case_reaches_conditional_through_attached_text(self):
+        r"""
+        "1": "{=ward/in/out}{^ward}{*-|}",
+        "2": "{=ward/in/out}",
+        "3": "{^ward}{*-|}",
+        "2/3/4": "override",
+
+        1  ' Outward'
+        *  ''
+        2  ' out'
+        3  ' Outward'
+        4  ' override'
+        *  ' Outward'
+        """
+
+    def test_undo_restores_attached_conditional_before_retro_case(self):
+        r"""
+        "1": "{=ward/in/out}",
+        "2": "{^ward}",
+        "3": "{*-|}",
+        "1/2/3/4": "override",
+
+        1  ' out'
+        2  ' inward'
+        3  ' Inward'
+        4  ' override'
+        *  ' Inward'
+        """
+
+    def test_undo_retro_case_when_override_changed_a_previous_conditional(self):
+        r"""
+        "1": "{=(?i)[aeiou]/an/a}",
+        "2": "{^}",
+        "3": "{*-|}",
+        "2/3/4": "override",
+
+        :spaces_after
+        1  'a '
+        2  'a'
+        3  'A'
+        4  'an override '
+        *  'A'
+        """
+
     def test_undo_restores_conditional_and_attached_word(self):
         r"""
         "1": "{=[aeiou]/an/a}",
