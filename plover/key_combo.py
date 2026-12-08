@@ -3,19 +3,6 @@ import re
 # Mapping of "standard" keynames (derived from X11 keysym names) to Unicode.
 # fmt: off
 KEYNAME_TO_CHAR = {
-    # Generated using:
-    #
-    # from xcffib import keysymdef
-    # from plover.oslayer.linux.keyboardcontrol_x11 import keysym_to_string
-    # for kn, ks in sorted({
-    #     name[3:].lower(): getattr(keysymdef, name)
-    #     for name in sorted(dir(keysymdef))
-    #     if name.startswith('XK_')
-    # }.items()):
-    #     us = keysym_to_string(ks)
-    #     if us == kn or not us:
-    #         continue
-    # print '    %-20r: %8r, # %s' % (kn, us, us)
     "aacute"            :  "\xe1", # á
     "acircumflex"       :  "\xe2", # â
     "acute"             :  "\xb4", # ´
