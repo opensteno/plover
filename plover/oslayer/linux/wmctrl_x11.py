@@ -65,4 +65,15 @@ class WmCtrl:
             self._map_raised(w)
             self._display.flush()
         except xproto.BadWindow:
+            # The window w might have disappeared before the request is processed. Ignore.
+            # (This issue is inherent to this interface)
             pass
+        except xcffib.Error:
+            # It is not ideal to make wmctrl depend on plover.log, but the alternative is more clunky.
+            # Currently, there's no known way to trigger this branch in practice.
+            from plover import log
+
+            log.warning(
+                "unexpected error while setting foreground window; ignoring",
+                exc_info=True,
+            )
