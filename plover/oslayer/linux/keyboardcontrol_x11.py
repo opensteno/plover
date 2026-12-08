@@ -271,7 +271,21 @@ class KeyboardCapture(Capture):
     def start(self):
         self._event_loop = XEventLoop(self._on_event, name="KeyboardCapture")
         with self._event_loop as display:
-            display(xinput.key).XIQueryVersion(2, 0).reply()
+            name = xinput.key.name.encode()
+            if not display.core.QueryExtension(len(name), name).reply().present:
+                # Defensive. No known way to test these error code paths.
+                raise RuntimeError(
+                    "X11's XInput extension is required, but could not be found"
+                )
+            try:
+                reply = display(xinput.key).XIQueryVersion(2, 0).reply()
+            except (xcffib.ConnectionException, xproto.BadRequest):
+                raise RuntimeError("unknown error while querying XInput version")
+            if (reply.major_version, reply.minor_version) < (2, 0):
+                raise RuntimeError(
+                    "the server reports XInput version "
+                    f"{reply.major_version}.{reply.minor_version} < 2.0, should never happen"
+                )
             self._update_devices(display)
             self._display = display
             self._window = display.get_setup().roots[display.pref_screen].root
