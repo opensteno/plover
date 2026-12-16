@@ -34,8 +34,8 @@ class ProCat(SerialStenotypeBase):
         """Overrides base class run method. Do not call directly."""
         self._ready()
         consecutive_invalid = 0
-        for packet in self._iter_packets(BYTES_PER_STROKE):
-            if (packet[0] & 0x80) or packet[3] != 0xFF:
+        for packet in self._iter_packets(BYTES_PER_STROKE, include_incomplete=True):
+            if len(packet) != BYTES_PER_STROKE or packet[0] & 0x80 or packet[3] != 0xFF:
                 log.debug(
                     "discarding invalid ProCAT packet: %s", binascii.hexlify(packet)
                 )
