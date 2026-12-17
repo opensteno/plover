@@ -57,7 +57,7 @@ build_dist()
   # Setup Python distribution.
   dist_data="$builddir/data"
   run mkdir -p "$dist_data"
-  run unzip -d "$dist_data" "$py_zip"
+  run "$python" -m zipfile -e "$py_zip" "$dist_data"
 
   # Switch to the distribution Python.
   dist_python=("$dist_data/python.exe")
