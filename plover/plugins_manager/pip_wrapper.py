@@ -3,6 +3,8 @@ import re
 import sys
 from importlib.metadata import entry_points
 
+from plover.oslayer.config import PLATFORM
+
 
 def runnable_interpreter():
     """Return the interpreter pip's subprocesses should run, if it differs.
@@ -15,6 +17,8 @@ def runnable_interpreter():
     ships the interpreter itself under `sys.prefix`; prefer that one whenever
     `sys.executable` is something else.
     """
+    if PLATFORM != "mac":
+        return None
     version = f"{sys.version_info[0]}.{sys.version_info[1]}"
     interpreter = os.path.join(sys.prefix, "bin", f"python{version}")
     if not os.path.isfile(interpreter):
