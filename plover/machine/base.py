@@ -269,8 +269,11 @@ class SerialStenotypeBase(ThreadedStenotypeBase):
             for setting, default in cls.SERIAL_PARAMS.items()
         }
 
-    def _iter_packets(self, packet_size):
-        """Yield packets of <packets_size> bytes until the machine is stopped.
+    def _iter_packets(self, packet_size, *, include_incomplete=False):
+        """Yield packets of <packet_size> bytes until the machine is stopped.
+
+        With include_incomplete, yield a partial packet on timeout so the
+        driver can report it alongside other invalid packets.
 
         N.B.: to workaround the fact that the Toshiba Bluetooth stack
         on Windows does not correctly handle the read timeout setting
@@ -295,7 +298,11 @@ class SerialStenotypeBase(ThreadedStenotypeBase):
         while not self.finished.is_set():
             raw = self.serial_port.read(packet_size - len(packet))
             if not raw:
-                if packet:
+                if packet and include_incomplete:
+                    if self.finished.is_set():
+                        return
+                    yield packet
+                elif packet:
                     log.error(
                         "discarding incomplete packet: %s", binascii.hexlify(packet)
                     )
