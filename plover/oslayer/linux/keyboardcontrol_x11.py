@@ -1161,6 +1161,10 @@ class KeyboardEmulation(GenericKeyboardEmulation):
         """
         self._keymap = {}
         self._custom_mappings_queue = []
+        self.modifier_mapping = self._display.get_modifier_mapping()
+        modifier_keycodes = {
+            code for group in self.modifier_mapping for code in group
+        }
         # Analyse X11 keymap.
         keycode = self._display.display.info.min_keycode
         keycode_count = self._display.display.info.max_keycode - keycode + 1
@@ -1168,7 +1172,14 @@ class KeyboardEmulation(GenericKeyboardEmulation):
             mapping = tuple(mapping)
             while mapping and X.NoSymbol == mapping[-1]:
                 mapping = mapping[:-1]
-            if not mapping:
+            # Modifier keycodes may be empty or contain stale custom mappings.
+            # Never reuse them for Unicode input.
+            if keycode in modifier_keycodes:
+                if not mapping or mapping[-1] == self.PLOVER_MAPPING_KEYSYM:
+                    keycode += 1
+                    continue
+                custom_mapping = None
+            elif not mapping:
                 # Free never used before keycode.
                 custom_mapping = [self.UNUSED_KEYSYM] * self.CUSTOM_MAPPING_LENGTH
                 custom_mapping[-1] = self.PLOVER_MAPPING_KEYSYM
@@ -1217,8 +1228,6 @@ class KeyboardEmulation(GenericKeyboardEmulation):
         self._backspace_mapping = self._get_mapping(backspace_keysym)
         assert self._backspace_mapping is not None
         assert self._backspace_mapping.custom_mapping is None
-        # Get modifier mapping.
-        self.modifier_mapping = self._display.get_modifier_mapping()
 
     def send_backspaces(self, count):
         for x in self.with_delay(range(count)):
