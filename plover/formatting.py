@@ -397,47 +397,47 @@ class Formatter:
         """
         assert undo or do
 
+        # Only the trailing lookaheads in the existing output can still change.
+        # Keep their rendered choices for the output diff, including any empty
+        # text actions between them that affect spacing.
+        history = []
+        for a in RetroFormatter(prev or ()).iter_last_actions():
+            if isinstance(a, _LookAheadAction):
+                history.append((a, a.action))
+            elif a.text or a.prev_replace:
+                break
+            elif a.text is not None:
+                history.append((a, a))
+        history.reverse()
+        pending = [a for a, _ in history]
+        if undo:
+            # A lookahead may still have the choice made for the removed text.
+            _resolve_lookaheads(pending)
+
+        old = [a for t in undo for a in t.formatting]
+        new = []
         if do:
-            last_action = self.last_action(prev)
-            ctx = _Context(prev or (), last_action)
+            ctx = _Context(prev or (), self.last_action(prev))
             for t in do:
                 if t.english:
                     t.formatting = _translation_to_actions(t.english, ctx)
                 else:
                     t.formatting = _raw_to_actions(t.rtfcre[0], ctx)
+                # Resolve each restored entry before a later one can use its
+                # text as the source of a suffix or retro command.
+                pending.extend(t.formatting)
+                _resolve_lookaheads(pending)
             new = ctx.translated_actions
-        else:
-            new = []
 
-        old = [a for t in undo for a in t.formatting]
-
-        # Take into account previous look-ahead actions.
-
-        if prev:
-            text = ""
-            for a in new:
-                if a.text:
-                    text = a.text
-                    break
-            tail = []
-            for a in RetroFormatter(prev).iter_last_actions():
-                if isinstance(a, _LookAheadAction):
-                    old_a, new_a = a.action, a.update(text)
-                    # Does the look-ahead action need updating?
-                    if new_a == old_a:
-                        # No, we're done.
-                        break
-                    old[0:0] = [old_a] + tail
-                    new[0:0] = [new_a] + tail
-                    text = a.text
-                    tail = []
-                    # Updating this action can impact another
-                    # previous look-ahead action, keep going.
-                elif a.text is not None:
-                    if a.text:
-                        # Stop when encountering a non-empty text action.
-                        break
-                    tail.insert(0, a)
+        for i, (a, before) in enumerate(history):
+            if isinstance(a, _LookAheadAction) and a.action is not before:
+                tail = history[i:]
+                old[:0] = [original for _, original in tail]
+                new[:0] = [
+                    action.action if isinstance(action, _LookAheadAction) else action
+                    for action, _ in tail
+                ]
+                break
 
         # Figure out what really changed.
 
@@ -767,6 +767,30 @@ class _LookAheadAction(_Action):
 
     def __str__(self):
         return f"LookAheadAction({self.__dict__!s})"
+
+
+def _resolve_lookaheads(pending):
+    """Resolve from right to left and retain lookaheads awaiting more text."""
+    text = ""
+    replaced = 0
+    settled = 0
+    for i in range(len(pending) - 1, -1, -1):
+        a = pending[i]
+        if isinstance(a, _LookAheadAction):
+            if not replaced:
+                a.update(text)
+        elif (a.text or a.prev_replace) and not settled:
+            settled = i + 1
+        if a.text is None:
+            continue
+        if a.text:
+            text = a.text
+        # A retro rewrite can reach back across several attached actions.
+        if replaced:
+            added = len(a.text) + (0 if a.prev_attach else len(a.space_char))
+            replaced = max(0, replaced - added)
+        replaced += len(a.prev_replace)
+    del pending[:settled]
 
 
 def _translation_to_actions(translation, ctx):

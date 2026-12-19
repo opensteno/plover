@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plover 5.4.2\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-10-11 18:03+0200\n"
+"POT-Creation-Date: 2026-12-15 19:39-0800\n"
 "PO-Revision-Date: 2026-03-08 12:00+0100\n"
 "Last-Translator: Gemini CLI\n"
 "Language: nl\n"
@@ -1518,6 +1518,13 @@ msgstr "verbinding verbroken"
 #: plover/machine/keyboard.py:14
 msgid "Keyboard"
 msgstr "Toetsenbord"
+
+#: plover/machine/procat.py:48
+msgid ""
+"Receiving invalid ProCAT packets. Check the machine type, baud rate and "
+"realtime cable. If you use a USB serial adapter, check its receive "
+"polarity (RXD inversion)."
+msgstr ""
 
 #~ msgid "Scan"
 #~ msgstr "Scannen"
