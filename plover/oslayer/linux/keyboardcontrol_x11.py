@@ -1162,9 +1162,7 @@ class KeyboardEmulation(GenericKeyboardEmulation):
         self._keymap = {}
         self._custom_mappings_queue = []
         self.modifier_mapping = self._display.get_modifier_mapping()
-        modifier_keycodes = {
-            code for group in self.modifier_mapping for code in group
-        }
+        modifier_keycodes = {code for group in self.modifier_mapping for code in group}
         # Analyse X11 keymap.
         keycode = self._display.display.info.min_keycode
         keycode_count = self._display.display.info.max_keycode - keycode + 1
