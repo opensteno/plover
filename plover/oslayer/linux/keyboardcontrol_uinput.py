@@ -1,3 +1,4 @@
+import contextlib
 import os
 import selectors
 import threading
@@ -47,8 +48,28 @@ DEFAULT_MODIFIER_EV_KEYCODES: set[int] = {
 
 
 def get_available_devices():
-    input_devices = [InputDevice(path) for path in list_devices()]
-    keyboard_devices = [dev for dev in input_devices if filter_devices(dev)]
+    keyboard_devices = []
+    for path in list_devices():
+        try:
+            dev = InputDevice(path)
+        except OSError as exc:
+            log.warning("Failed to open input device %s: %s", path, exc)
+            continue
+
+        try:
+            is_keyboard = filter_devices(dev)
+        except OSError as exc:
+            log.warning("Failed to inspect input device %s: %s", path, exc)
+            with contextlib.suppress(OSError):
+                dev.close()
+            continue
+
+        if is_keyboard:
+            keyboard_devices.append(dev)
+        else:
+            with contextlib.suppress(OSError):
+                dev.close()
+
     return keyboard_devices
 
 
