@@ -11,7 +11,7 @@ project = "Plover"
 copyright = "Open Steno Project"
 author = copyright
 
-release = "5.4.2"
+release = "5.4.3"
 version = release
 
 # -- General configuration ---------------------------------------------------

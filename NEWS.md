@@ -1,3 +1,30 @@
+# v5.4.3 (2026-12-22)
+
+
+## Features
+
+No significant changes.
+
+## Bugfixes
+
+### Core
+
+- Fix conditional dictionary entries choosing the wrong text when the following word is formatted at the same time, such as when undo restores both entries. (#1879)
+- Show one troubleshooting warning after three consecutive invalid or incomplete ProCAT packets. A valid packet resets the warning. (#1883)
+
+### Linux
+
+- Log and skip individual input devices that raise `OSError` during Linux uinput/Wayland keyboard discovery instead of aborting Plover startup. (#1875)
+- Fix Plover HID devices not being detected on Linux when hidapi is installed from the PyPI wheel (e.g. with pip or pipx): use the hidraw backend, which also allows using Bluetooth devices. (#1876)
+
+### macOS
+
+- Fix installing plugins that have to be built from a source distribution on macOS, where pip ran the app launcher instead of the bundled interpreter and every build step failed. (#1881)
+
+## API
+
+No significant changes.
+
 # v5.4.2 (2026-10-11)
 
 

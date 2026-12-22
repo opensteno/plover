@@ -6,9 +6,9 @@
 # Willem Sonke <willem@wimiso.nl>, 2021.
 msgid ""
 msgstr ""
-"Project-Id-Version: plover 5.4.2\n"
+"Project-Id-Version: plover 5.4.3\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 19:39-0800\n"
+"POT-Creation-Date: 2026-12-22 08:14+0100\n"
 "PO-Revision-Date: 2026-03-08 12:00+0100\n"
 "Last-Translator: Gemini CLI\n"
 "Language: nl\n"
