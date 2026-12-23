@@ -22,6 +22,10 @@ class Suggestions:
             "%s{^}",
             "{&%s}",  # Fingerspell
             "{#%s}",  # Command
+            "{~|%s}",  # Carry capitalization
+            "{^~|%s}",
+            "{~|%s^}",
+            "{^~|%s^}",
         ]
 
         possible_translations = {translation}
