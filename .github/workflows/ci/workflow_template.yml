@@ -13,6 +13,12 @@ on:
         - reopened
         - synchronize
 
+# Cancel outdated runs of a pull request. Other runs get a group of their own,
+# so they are never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 defaults:
   run:
     # Powershell on Windows? No thank you...
@@ -55,7 +61,8 @@ jobs:
         id: set_ouputs
         run: |
           analyze_set_release_info
-          <% for j in jobs %>
+          <# Reverse order: a job is handled before the jobs it depends on. #>
+          <% for j in jobs|reverse %>
           <% if skippy_enabled %>
           <@ j.shell_definition @>; analyze_set_job_skip_job
           <% else %>
@@ -83,10 +90,13 @@ jobs:
     <% endif %>
     runs-on: <@ j.platform @>
     needs: [analyze, <@ j.needs|join(', ') @>]
+    <# A dependency may only be skipped if the analyze job chose to skip it,
+       not because something further up the chain failed or was cancelled. #>
     if: >-
       !cancelled()
       <% for need_id in j.needs %>
-      && (needs.<@ need_id @>.result == 'success' || needs.<@ need_id @>.result == 'skipped')
+      && (needs.<@ need_id @>.result == 'success'
+      || (needs.<@ need_id @>.result == 'skipped' && needs.analyze.outputs.<@ need_id @>_skip_job == 'yes'))
       <% endfor %>
       && needs.analyze.outputs.<@ j.id @>_skip_job == 'no'
     <% if j.os == 'macOS' and j.type == 'notarize' %>
@@ -267,6 +277,7 @@ jobs:
           path: dist/Plover.app.tgz
           key: <@ cache_epoch @>_macos-app-notarized-${{ github.run_id }}
           restore-keys: <@ cache_epoch @>_macos-app-raw-${{ github.run_id }}
+          fail-on-cache-miss: true
 
       - name: Extract app tarball
         run: |
@@ -321,6 +332,7 @@ jobs:
         with:
           path: dist/Plover.app.tgz
           key: <@ cache_epoch @>_macos-app-raw-${{ github.run_id }}
+          fail-on-cache-miss: true
 
       - name: Extract app tarball
         run: |

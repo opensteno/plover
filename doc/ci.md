@@ -38,6 +38,19 @@ The current workflow consists of:
     the macOS application and disk image.
 - **Release**: a final, optional job.
 
+A job only runs if each job it depends on either succeeded or was skipped by the
+**Analyze** job. A failed or cancelled job therefore skips everything downstream
+of it.
+
+Pushing to a pull request cancels its previous run.
+
+
+## Runner acquisition failures
+
+GitHub sometimes cannot provide a runner, mostly for macOS. The affected job
+ends up as cancelled and the run as failed. Use "Re-run failed jobs", which
+also re-runs the skipped downstream jobs.
+
 
 ## Analyze job
 
@@ -65,7 +78,8 @@ The cache is keyed with:
 - the name of the job
 - a hash of the relevant part of the source tree
 
-On cache hit, the job is skipped.
+On cache hit, the job is skipped. The exception is a build or notarize job whose
+files are needed by another job in the same run.
 
 ### Creating the tree hash
 
