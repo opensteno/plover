@@ -309,6 +309,18 @@ RTF_LOAD_TESTS = (
     lambda: rtf_load_test(r"\cxds in\cxds", "{^in^}"),
     lambda: rtf_load_test(r"\cxds in\cxds ", "{^in^}"),
     lambda: rtf_load_test(r"{\cxds in\cxds}", "{^in^}"),
+    # Affixes with escaped characters.
+    lambda: rtf_load_test(r"{\cxds \\\cxds}", r"{^\^}"),
+    lambda: rtf_load_test(r"{\cxds a\\b\cxds}", r"{^a\b^}"),
+    lambda: rtf_load_test(r"{\cxds a\\b}", r"{^a\b}"),
+    lambda: rtf_load_test(r"{\cxds a\\}", "{^}a\\"),
+    lambda: rtf_load_test(r"{C:\\\cxds}", r"{C:\^}"),
+    lambda: rtf_load_test(r"{\cxds \\\{\cxds}", r"{^\{^}"),
+    lambda: rtf_load_test(r"{\cxds ~|\line \cxds}", "{^~|\n^}"),
+    lambda: rtf_load_test(r"{\cxds {\uc0\u322 }}", "{^\u0142}"),
+    # Paragraph breaks around an affix.
+    lambda: rtf_load_test(r"\cxds post\par", "{^post}{^\n\n^}"),
+    lambda: rtf_load_test(r"\par pre\cxds", "{^\n\n^}pre{^}"),
     # Force Cap.
     lambda: rtf_load_test(r"\cxfc", "{-|}"),
     # Force Lower Case.
@@ -439,8 +451,8 @@ RTF_LOAD_TESTS = (
         {\*\cxs PWRA*-BGTD}\cxds}]}{\*\cxsvatdictentrydate\yr2016\mo8\da12}
         {\*\cxs SPA*-EUS}\cxds ^\cxds{\*\cxsvatdictentrydate\yr2016\mo8\da22}
 
-        'SPWHRA*RB': '{^}\\{^}',
-        'PWRA*BGTD' : '{^}]',
+        'SPWHRA*RB': '{^\\^}',
+        'PWRA*BGTD' : '{^]}',
         'SPA*EUS' : '{^^^}',
         """
     ),

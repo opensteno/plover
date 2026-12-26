@@ -19,7 +19,49 @@ class BadRtfError(Exception):
         super().__init__(msg)
 
 
+# Stands for `\cxds` in the text of a group until the group is complete.
+DELETE_SPACE = "\0"
+
+# Text next to a `\cxds`: `\cxds infix\cxds`, `\cxds suffix`, or `prefix\cxds`.
+# It stops at unescaped curly brackets, since those are Plover commands.
+AFFIX_RX = re.compile(
+    r"""
+      \0 (?P<infix>  (?: \\[{}] | [^\0{}] )+ ) \0
+    | \0 (?P<suffix> (?: \\[{}] | [^\0{}] )+ )
+    |    (?P<prefix> (?: \\[{}] | [^\0{}] )+ ) \0
+    | \0
+    """,
+    re.VERBOSE,
+)
+
+
+def resolve_affixes(text):
+    r"""Convert the `\cxds` in the text of a group to Plover's attach commands."""
+
+    def replace(match):
+        infix, suffix, prefix = match.group("infix", "suffix", "prefix")
+        if infix:
+            return "{^" + infix + "^}"
+        if suffix:
+            # Keep a final paragraph break out of the suffix.
+            suffix, paragraph = re.fullmatch(
+                r"(.*?)((?:\n\n\s*)?)", suffix, re.DOTALL
+            ).groups()
+            # A final backslash would escape the closing bracket.
+            if suffix and not suffix.endswith("\\"):
+                suffix = "{^" + suffix + "}"
+            else:
+                suffix = "{^}" + suffix
+            return suffix + paragraph
+        if prefix and not re.match(r"\s*\n\n", prefix):
+            return "{" + prefix + "^}"
+        return (prefix or "") + "{^}"
+
+    return AFFIX_RX.sub(replace, text) if DELETE_SPACE in text else text
+
+
 def finalize_translation(text):
+    text = resolve_affixes(text)
     if not text:
         return text
     # caseCATalyst doesn't put punctuation in \cxp: treat any isolated
@@ -174,6 +216,7 @@ def parse_rtfcre(text, normalize=lambda s: s, skip_errors=True):
                 log.error("%s", err)
                 rewind_token(token)
                 continue
+            g_text = resolve_affixes(g_text)
             # Steno.
             if g_destination == "cxs":
                 steno = g_text
@@ -274,20 +317,7 @@ def parse_rtfcre(text, normalize=lambda s: s, skip_errors=True):
                 g_uc = int(ctrl[2:])
             # Delete Spaces.
             elif ctrl == "cxds":
-                token = next_token()
-                if token is None or token[0] in not_text:
-                    g_text += "{^}"
-                    rewind_token(token)
-                else:
-                    text = token
-                    token = next_token()
-                    if token == r"\cxds":
-                        # Infix
-                        g_text += "{^" + text + "^}"
-                    else:
-                        # Prefix.
-                        g_text += "{^" + text + "}"
-                        rewind_token(token)
+                g_text += DELETE_SPACE
             # Delete Last Stroke.
             elif ctrl == "cxdstroke":
                 g_text = "=undo"
@@ -321,12 +351,6 @@ def parse_rtfcre(text, normalize=lambda s: s, skip_errors=True):
             text = text[skipped:]
             if not text:
                 continue
-        token = next_token()
-        if token == r"\cxds":
-            # Suffix.
-            text = "{" + text + "^}"
-        else:
-            rewind_token(token)
         g_text += text
     if steno is not None:
         yield normalize(steno), finalize_translation(g_text)
