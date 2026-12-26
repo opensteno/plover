@@ -251,13 +251,22 @@ analyze_set_job_skip_job()
         ;;
     esac
   fi
-  if [ "$is_release" = "no" -a -e "$job_skip_cache_path" ]
+  if [ "$is_release" = "no" -a -e "$job_skip_cache_path" ] && [[ " $required_jobs " != *" $job_id "* ]]
   then
     run_link="$(< "$job_skip_cache_path")" || die
     echo 2>&1 "::warning ::Skipping \`$job_name\` job, the same subtree has already successfully been run as part of: $run_link"
     skip_job='yes'
   else
     skip_job='no'
+    # Build and notarize jobs pass files on to each other within a run, so the
+    # ones this job depends on must not be skipped either.
+    for need in "${job_needs[@]}"
+    do
+      if [[ "$need" == build_* || "$need" == notarize_* ]]
+      then
+        required_jobs="$required_jobs $need"
+      fi
+    done
   fi
   info "Skip $job_name? $skip_job"
   echo "${job_id}_skip_job=$skip_job" >> $GITHUB_OUTPUT
